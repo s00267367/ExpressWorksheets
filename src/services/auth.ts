@@ -1,14 +1,24 @@
 import argon2 from 'argon2';
 import { UserModel } from '../models/users';
-import { mongo } from 'mongoose';
+import { Types, mongo } from 'mongoose';
 import { UserAlreadyExistsError, UnauthorizedError } from '../utils/app-error';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
+import crypto from 'node:crypto';
+import { RefreshTokenModel } from '../models/refreshToken';
+
 // What we put inside the token. Remember: anyone can read the payload,
 // so never put anything secret (like the password hash) in here.
 export interface TokenPayload {
   sub: string;     // the user's _id
   email: string;
+  name: string // the user's name
+}
+
+// What login and refresh hand back to the controller
+export interface AuthTokens {
+  accessToken: string;  // short-lived JWT, sent in the JSON body
+  refreshToken: string; // long-lived random string, sent as an httpOnly cookie
 }
 
 export interface PublicUser {
@@ -26,6 +36,28 @@ const hashOptions = {
 } as const;
 
 export class AuthService {
+  private hashRefreshToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private async issueTokens(user: { _id: Types.ObjectId; email: string; name: string }): Promise<AuthTokens> {
+    // 32 random bytes: far too many possibilities to guess
+    const refreshToken = crypto.randomBytes(32).toString('base64url');
+    
+    await RefreshTokenModel.create({
+      tokenHash: this.hashRefreshToken(refreshToken),
+      userId: user._id,
+      expiresAt: new Date(Date.now() + 7*24*60*60*1000),
+    });
+
+    const accessToken = this.createToken({
+      sub: user._id.toString(),
+      email: user.email,
+      name: user.name,
+    });
+
+    return { accessToken, refreshToken };
+  }
 
   async register(name: string, email: string, password: string): Promise<PublicUser> {
 
@@ -44,7 +76,7 @@ export class AuthService {
     }
   }
 
-  async login(email: string, password: string): Promise<string> {
+  async login(email: string, password: string): Promise<AuthTokens> {
 
     const user = await UserModel.findOne({ email }).select('+passwordHash');
 
@@ -63,7 +95,7 @@ export class AuthService {
       await user.save();
     }
 
-    return this.createToken({ sub: user._id.toString(), email: user.email });
+    return this.issueTokens(user);
   }
 
   async getUserById(id: string): Promise<PublicUser> {

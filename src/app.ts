@@ -8,7 +8,8 @@ import { errorHandler } from "./middleware/errorhandle.middleware";
 //import { authenticateKey } from "./middleware/auth.middleware";
 //import {authenticateKey} from './middleware/auth.middleware';
 import authRoutes from './routes/auth';
- 
+import cookierParser from 'cookie-parser';
+import { env } from './config/env';
 
 
 
@@ -18,7 +19,9 @@ export const app: Application = express();
 
 
 app.use(express.json());
-app.use(cors());
+app.use(cookierParser());
+app.use(cors( {origin: `$http://localhost:${env.port}`,   
+    credentials: true}))
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/cars', logURL, carRoutes);
 app.use(errorHandler);

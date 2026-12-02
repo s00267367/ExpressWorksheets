@@ -1,7 +1,16 @@
-import { Request, Response } from 'express';
+import { CookieOptions, Request, Response } from 'express';
 import { AuthService } from '../services/auth';
 
+const REFRESH_COOKIE = 'refreshToken';
 
+const refreshCookieOptions: CookieOptions = {
+  httpOnly: true,
+  secure: false,  // https only in production
+  sameSite: 'strict', // localhost:4200 -> localhost:3006 counts as same-site
+  path: '/api/v1/auth',  
+  maxAge:7*24*60*60*1000,
+};
+    
 
 const authService = new AuthService();
 export class AuthController {

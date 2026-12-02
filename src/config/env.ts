@@ -11,6 +11,7 @@ const envSchema = z.object({
     MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
     JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
     JWT_EXPIRES_IN: z.string().default("1h"),
+    FRONTEND_URL: z.string("FRONTEND_URL must be a valid URL"),
 });
 
 const result = envSchema.safeParse(process.env);
@@ -27,6 +28,7 @@ export const env = {
     nodeEnv: process.env.NODE_ENV ?? "development",
     mongoUri: process.env.MONGODB_URI ?? "",
     jwtSecret: result.data.JWT_SECRET,
-    jwtExpiresIn: result.data.JWT_EXPIRES_IN
+    jwtExpiresIn: result.data.JWT_EXPIRES_IN,
+    frontendUrl: result.data.FRONTEND_URL,
 };
 

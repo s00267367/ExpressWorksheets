@@ -20,7 +20,7 @@ export const app: Application = express();
 
 app.use(express.json());
 app.use(cookierParser());
-app.use(cors( {origin: `$http://localhost:${env.port}`,   
+app.use(cors( {origin: env.frontendUrl,   
     credentials: true}))
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/cars', logURL, carRoutes);

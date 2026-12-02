@@ -11,6 +11,7 @@ const refreshCookieOptions: CookieOptions = {
   maxAge:7*24*60*60*1000,
 };
     
+const { maxAge, ...clearCookieOptions } = refreshCookieOptions;
 
 const authService = new AuthService();
 export class AuthController {
@@ -72,12 +73,13 @@ export class AuthController {
  */
 
   login = async (req: Request, res: Response): Promise<void> => {
-
       const { email, password } = req.body;
-      const token = await authService.login(email, password);
+      const {accessToken, refreshToken} =  await authService.login(email, password);
 
-      res.status(200).json({ token });
+      res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
+      res.status(200).json({ token :accessToken });
   };
+
 
   /**
    * @openapi
